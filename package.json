@@ -1,0 +1,22 @@
+{
+  "name": "mc-pylon",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "pylon dev -c \"wrangler dev --local\"",
+    "build": "pylon build",
+    "deploy": "pylon build && wrangler deploy",
+    "lint": "tsc --noEmit",
+    "cf-typegen": "wrangler types"
+  },
+  "dependencies": {
+    "@getcronit/pylon": "^2.0.0",
+    "hono": "^4.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@getcronit/pylon-dev": "^1.0.0",
+    "typescript": "^5.5.2",
+    "wrangler": "^4.171.1"
+  }
+}

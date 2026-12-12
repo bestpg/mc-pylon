@@ -1,0 +1,10 @@
+# Local runtime secrets for `wrangler dev` / `pylon dev`.
+# Copy this file to `.dev.vars` (git-ignored) and fill in real values.
+# NEVER commit `.dev.vars`.
+
+MC_RCON_PASSWORD="change-me"
+API_TOKEN="change-me"
+
+# These are normally read from [vars] in wrangler.toml; override here for local runs.
+# MC_HOST="127.0.0.1"
+# MC_RCON_PORT="25575"

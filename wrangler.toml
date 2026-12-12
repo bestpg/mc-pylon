@@ -1,0 +1,40 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "mc-pylon"
+main = ".pylon/index.js"
+compatibility_date = "2026-12-08"
+# Required for the TCP socket API (connect from "cloudflare:sockets").
+compatibility_flags = ["nodejs_compat"]
+
+# Non-secret configuration only. Secrets (MC_RCON_PASSWORD, API_TOKEN) are set with:
+#   wrangler secret put MC_RCON_PASSWORD
+#   wrangler secret put API_TOKEN
+[vars]
+# Optional hostname for the broader MC_NETWORK fallback; the scoped MC_SERVICE
+# is the primary path and supplies its own 127.0.0.1:25575 target. Do not add a
+# public RCON hostname for the tunnel.
+MC_HOST = "rcon.internal.taurok.com"
+MC_RCON_PORT = "25575"
+# Optional: shown by the `serverStatus` query. Cannot be read from server.properties
+# on the Workers runtime, so set it here if you want it advertised.
+MC_MOTD = ""
+
+# Workers VPC binding. REQUIRED in production when the RCON host is behind the
+# Cloudflare proxy / Tunnel: Workers cannot connect() to Cloudflare IPs, so the
+# socket must be opened through Workers VPC.
+#
+# The scoped RCON path is a TCP VPC Service (`mc-rcon`) tied to the tunnel
+# `taurok-api` (88db6617-056e-4f8f-85ff-36e760fafecd) and host 127.0.0.1:25575.
+# The broader `cf1:network` binding remains for other private-network access;
+# the Worker prefers MC_SERVICE when present.
+[[vpc_services]]
+binding = "MC_SERVICE"
+service_id = "01a25cbf-5a91-7731-bd3f-c432007b9c3b"
+remote = true
+
+# `cf1:network` selects the account's default virtual network (Cloudflare Mesh /
+# Tunnel). To pin a specific virtual network instead, use
+# `cf1:vnet:<VIRTUAL_NETWORK_UUID>` from the Cloudflare dashboard.
+[[vpc_networks]]
+binding = "MC_NETWORK"
+network_id = "cf1:network"
+remote = true
