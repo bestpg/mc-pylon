@@ -16,7 +16,11 @@ MC_HOST = "rcon.internal.taurok.com"
 MC_RCON_PORT = "25575"
 # Optional: shown by the `serverStatus` query. Cannot be read from server.properties
 # on the Workers runtime, so set it here if you want it advertised.
-MC_MOTD = ""
+MC_MOTD = 'Bester Minecraft Server oat?\!?\!?'
+
+# Legacy on-VM Node `mc-pylon`. A Worker cannot read the host OS, so the real
+# server uptime is bridged from this endpoint (see src/index.ts `fetchUptime`).
+LEGACY_API_URL = "https://api.taurok.com/graphql"
 
 # Workers VPC binding. REQUIRED in production when the RCON host is behind the
 # Cloudflare proxy / Tunnel: Workers cannot connect() to Cloudflare IPs, so the

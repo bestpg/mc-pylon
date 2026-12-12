@@ -21,8 +21,9 @@ Single endpoint: `POST /graphql`.
 | Query | Returns |
 | --- | --- |
 | `players` | `online`, `max`, and each player's `name`, `x`, `y`, `z`, `dimension` |
-| `serverStatus` | `online`, `max`, `players`, `version`, `motd` |
+| `serverStatus` | `online`, `max`, `players`, `version`, `motd`, `uptime` |
 | `version` | The server version string (e.g. `1.21.1 (NeoForge 21.1.232)`) |
+| `uptime` | `{ running, human }` — the server's real uptime (`6h 32m 17s`) |
 
 ### Mutations (Bearer token required)
 
@@ -46,10 +47,18 @@ wrangler secret put API_TOKEN          # Bearer token guarding mutations
 ```
 
 Non-secret values live in [`wrangler.toml`](./wrangler.toml) under `[vars]`
-(`MC_HOST`, `MC_RCON_PORT`, `MC_MOTD`).
+(`MC_HOST`, `MC_RCON_PORT`, `MC_MOTD`, `LEGACY_API_URL`).
 
 For local development, copy `.dev.vars.example` to `.dev.vars` (git-ignored)
 and fill in real values.
+
+### Uptime bridge
+
+A Worker runs at the edge and cannot read the host OS, so `uptime` is not read
+from `systemd`/`ps` here. Instead it is **bridged** from the original on-VM Node
+`mc-pylon` at `LEGACY_API_URL` (default `https://api.taurok.com/graphql`, which
+still serves the real, formatted uptime). When that bridge is unreachable the
+field is `null` and the console prints `! keine Daten` rather than a fake number.
 
 ## Development
 

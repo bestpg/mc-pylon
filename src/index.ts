@@ -224,12 +224,67 @@ async function fetchVersion(): Promise<string | null> {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Uptime bridge
+//
+// The original Node `mc-pylon` ran on the VM and read uptime from systemd/`ps`.
+// A Worker runs at the edge and cannot read the host OS, so the value is bridged
+// from that legacy API (LEGACY_API_URL, default https://api.taurok.com/graphql).
+// When the bridge is unreachable the field is null and the console prints a
+// clear "no data" message instead of inventing a number.
+// ---------------------------------------------------------------------------
+interface UptimeInfo {
+  running: boolean;
+  human: string;
+}
+
+const UPTIME_TTL_MS = 30_000;
+const UPTIME_ERROR_TTL_MS = 10_000;
+let uptimeCache: { value: UptimeInfo | null; expiresAt: number } | null = null;
+
+function legacyApiUrl(): string {
+  const env = getContext().env as Record<string, any>;
+  return env.LEGACY_API_URL || "https://api.taurok.com/graphql";
+}
+
+async function fetchUptime(): Promise<UptimeInfo | null> {
+  const now = Date.now();
+  if (uptimeCache && uptimeCache.expiresAt > now) return uptimeCache.value;
+  try {
+    const res = await fetch(legacyApiUrl(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: "{ uptime { running human } }" }),
+      signal: AbortSignal.timeout(4000),
+    });
+    const json = (await res.json()) as {
+      data?: { uptime?: { running?: unknown; human?: unknown } | null };
+    };
+    const raw = json?.data?.uptime;
+    if (raw && typeof raw.running === "boolean") {
+      const value: UptimeInfo = {
+        running: raw.running,
+        human: typeof raw.human === "string" ? raw.human : "",
+      };
+      uptimeCache = { value, expiresAt: now + UPTIME_TTL_MS };
+      return value;
+    }
+    uptimeCache = { value: null, expiresAt: now + UPTIME_ERROR_TTL_MS };
+    return null;
+  } catch {
+    // Retry sooner after a failure, but never hammer an unavailable bridge.
+    uptimeCache = { value: null, expiresAt: now + UPTIME_ERROR_TTL_MS };
+    return null;
+  }
+}
+
 interface ServerStatus {
   online: number;
   max: number;
   players: string[];
   version: string | null;
   motd: string | null;
+  uptime: UptimeInfo | null;
 }
 
 async function serverStatus(): Promise<ServerStatus> {
@@ -247,7 +302,8 @@ async function serverStatus(): Promise<ServerStatus> {
     // Server unreachable — report empty rather than throwing.
   }
   const version = await fetchVersion();
-  return { online, max, players, version, motd };
+  const uptime = await fetchUptime();
+  return { online, max, players, version, motd, uptime };
 }
 
 export const graphql = {
@@ -256,6 +312,8 @@ export const graphql = {
     players: () => playersDetailed(),
     serverStatus: () => serverStatus(),
     version: () => fetchVersion(),
+    // Real server uptime, bridged from the legacy on-VM API (see above).
+    uptime: () => fetchUptime(),
   },
   Mutation: {
     // Authenticated: arbitrary command execution is a mutation, not a query.

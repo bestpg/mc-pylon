@@ -13,6 +13,11 @@ declare module "@getcronit/pylon" {
     /** Optional MOTD string surfaced by `serverStatus`. */
     MC_MOTD?: string;
     /**
+     * Legacy on-VM Node `mc-pylon` GraphQL endpoint, used only to bridge the
+     * real server uptime that a Worker cannot read from the host OS.
+     */
+    LEGACY_API_URL?: string;
+    /**
      * Scoped TCP VPC Service (`mc-rcon`) for the tunneled RCON listener.
      * The service configuration supplies the host/port; the address is ignored.
      */
